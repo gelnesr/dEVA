@@ -477,7 +477,7 @@ def accommodate(st, rigid, xyz=None, mobile_resis=None, mode='fixed',
     n_pinned = 0
     for r, rr in rigid.residues.items():
         n_pinned += rx.pin(r, names=('CA', 'CB'))
-        ca, cb = rr.atoms['CA'], rr.atoms['CB']
+        ca, cb = rr.atoms['CA'], rr.cb_ref
         t = closure_tol
         rx.add_reach(r, ca, IDEAL['N_CA'] - t, IDEAL['N_CA'] + t, k_closure, name='N')
         rx.add_reach(r, ca, IDEAL['CA_C'] - t, IDEAL['CA_C'] + t, k_closure, name='C')

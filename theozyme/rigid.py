@@ -72,10 +72,21 @@ class RigidResidue:
         self.atoms = {k: np.asarray(v, float).copy() for k, v in atoms.items()}
         self.n_ref = np.asarray(n_ref, float).copy()
         self.c_ref = np.asarray(c_ref, float).copy()
-        if 'CA' not in self.atoms or 'CB' not in self.atoms:
-            raise ValueError(f'{resn}{resi}: rigid group needs CA and CB '
-                             f'(glycine cannot anchor a theozyme)')
-        self.frame_ref = local_frame(self.atoms['CA'], self.atoms['CB'], self.n_ref)
+        if 'CA' not in self.atoms:
+            raise ValueError(f'{resn}{resi}: rigid group needs CA')
+        cb = self.atoms.get('CB')
+        # Glycine has no CB, so there is no observed CA->CB vector to orient the
+        # group with. Build the ideal L-amino-acid CB from N-CA-C instead, the
+        # same way build_sidechain() does for a GLY host. transform_for() already
+        # idealises CB on the target backbone, so both frames are constructed
+        # alike and an unmoved backbone still gives the identity transform.
+        # The virtual CB stays out of self.atoms: it is a frame reference, not an
+        # atom, and placed() must not write a CB onto a glycine.
+        self.virtual_cb = cb is None
+        if self.virtual_cb:
+            cb = ideal_cb(self.n_ref, self.atoms['CA'], self.c_ref)
+        self.cb_ref = np.asarray(cb, float).copy()
+        self.frame_ref = local_frame(self.atoms['CA'], self.cb_ref, self.n_ref)
 
     def chis(self, atoms=None, n=None):
         """chi1.. for this residue from the given atom dict."""
